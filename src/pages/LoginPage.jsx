@@ -86,10 +86,12 @@ export default function LoginPage() {
             AI-powered code analysis. Paste code, upload files,<br />
             or connect your GitHub repo directly.
           </p>
+          <p className={styles.sub}>
+            Made by Pranay and Nikunj
+          </p>
         </div>
         <div className={styles.features}>
-          {[
-            ['01', 'Multi-language support'],
+          {[['01', 'Multi-language support'],
             ['02', 'Screenshot OCR analysis'],
             ['03', 'Live GitHub integration'],
             ['04', 'Detailed fix suggestions'],

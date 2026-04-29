@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import GithubRepoPanel from '../components/GithubRepoPanel';
 import styles from './AppPage.module.css';
 
-const OPENROUTER_MODEL = 'meta-llama/llama-4-scout:free';
+const GEMINI_MODEL = 'gemini-2.5-flash';
 
 export default function AppPage() {
   const { user, logout, githubToken } = useAuth();
@@ -132,47 +132,60 @@ Return ONLY valid JSON. No markdown, no explanation outside JSON.`;
     setStreamText('');
 
     try {
-      const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
+      const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 
-      const messages = [{ role: 'user', content: [] }];
+      if (!GEMINI_API_KEY) {
+        throw new Error('Gemini API key not configured. Please set VITE_GEMINI_API_KEY in your environment.');
+      }
 
+      // Build Gemini API request format
+      const parts = [];
+
+      // Add text prompt first
+      parts.push({ text: buildPrompt() });
+
+      // Add screenshots as images if present
       screenshots.forEach((sc) => {
-        messages[0].content.push({
-          type: 'image_url',
-          image_url: { url: `data:${sc.type};base64,${sc.base64}` },
+        parts.push({
+          inlineData: {
+            mimeType: sc.type,
+            data: sc.base64,
+          },
         });
       });
 
-      messages[0].content.push({ type: 'text', text: buildPrompt() });
-
-      // If no screenshots, simplify to plain string (works with all models)
-      if (screenshots.length === 0) {
-        messages[0].content = buildPrompt();
-      }
-
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-          'HTTP-Referer': window.location.origin,
-          'X-Title': 'BugLens',
-        },
-        body: JSON.stringify({
-          model: OPENROUTER_MODEL,
-          max_tokens: 4096,
-          temperature: 0.2,
-          messages,
-        }),
-      });
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts,
+              },
+            ],
+            generationConfig: {
+              maxOutputTokens: 4096,
+              temperature: 0.2,
+            },
+          }),
+        }
+      );
 
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.error?.message || 'OpenRouter API request failed');
+        throw new Error(err.error?.message || 'Gemini API request failed');
       }
 
       const data = await response.json();
-      const text = data.choices?.[0]?.message?.content ?? '';
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+
+      if (!text) {
+        throw new Error('No response from Gemini API');
+      }
 
       // Parse JSON from response
       const jsonMatch = text.match(/\{[\s\S]*\}/);

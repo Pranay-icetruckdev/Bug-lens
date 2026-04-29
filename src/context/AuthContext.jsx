@@ -7,6 +7,7 @@ import {
   signOut,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  GithubAuthProvider,
 } from 'firebase/auth';
 import { auth, googleProvider, githubProvider } from '../firebase';
 
