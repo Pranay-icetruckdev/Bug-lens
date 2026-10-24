@@ -88,7 +88,7 @@ export default function LoginPage() {
             or connect your GitHub repo directly.
           </p>
           <p className={styles.sub}>
-            Made by Pranay and Nikunj
+            Made by Pranay
           </p>
         </div>
         <div className={styles.features}>
