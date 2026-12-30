@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import GithubRepoPanel from '../components/GithubRepoPanel';
 import styles from './AppPage.module.css';
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-4-hydrogen';
 
 export default function AppPage() {
   const { user, logout, githubToken } = useAuth();
@@ -168,8 +168,7 @@ Return ONLY valid JSON. No markdown, no explanation outside JSON.`;
               },
             ],
             generationConfig: {
-              maxOutputTokens: 4096,
-              temperature: 0.2,
+              maxOutputTokens: 16384,
             },
           }),
         }
